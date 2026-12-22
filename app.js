@@ -1,6 +1,6 @@
 'use strict';
 const API = 'https://script.google.com/macros/s/AKfycbwARXtmILNLDFytwq6AjP517XDnRPB7Ol2_3MU6J19jYpl653FmAfXRE2IuCMFtu7nlAA/exec';
-const VERSION = 1;
+const VERSION = 2;
 const $ = s => document.querySelector(s);
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
@@ -51,6 +51,7 @@ function ingredientes(r, vi) {
   const meter = (x, i) => {
     const k = norm(plano(x)).replace(/[^a-z0-9]/g, '');
     if (!k || visto.has(k) || k === nn || /^receta/.test(k)) return;
+    if (/ · /.test(x) && out.filter(o => !o.g).length >= 5) return;
     visto.add(k); out.push({ x, i }); idx.add(i);
   };
   b.forEach((x, i) => {
@@ -66,8 +67,9 @@ function ingredientes(r, vi) {
       if (st) { out.push({ g: limpiarG(x.x) }); idx.add(i); }
       return;
     }
-    if (!st) return;
     const t = x.x.trim();
+    if (x.t === 'p' && t.length < 60 && /^\W*ingredientes\b/i.test(plano(t))) { st = 1; hay = true; return; }
+    if (!st) return;
     if (x.t === 'p' && t.length < 70 && /:\s*(\*\*)?$/.test(t)) { out.push({ g: limpiarG(t) }); idx.add(i); return; }
     meter(x.x, i);
   });
