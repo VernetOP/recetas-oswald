@@ -1,6 +1,6 @@
 'use strict';
 const API = 'https://script.google.com/macros/s/AKfycbwARXtmILNLDFytwq6AjP517XDnRPB7Ol2_3MU6J19jYpl653FmAfXRE2IuCMFtu7nlAA/exec';
-const VERSION = 2;
+const VERSION = 3;
 const $ = s => document.querySelector(s);
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
@@ -395,6 +395,11 @@ function pintarCompras() {
   if ($('#cLim')) $('#cLim').onclick = () => { COMP = {}; LS.set('ro_comp', COMP); pintar(); };
 }
 
+let U = LS.get('ro_u', 1);
+const aplicarU = () => document.documentElement.style.setProperty('--u', U);
+aplicarU();
+$('#aMas').onclick = () => { U = Math.min(1.6, Math.round((U + 0.1) * 10) / 10); LS.set('ro_u', U); aplicarU(); };
+$('#aMenos').onclick = () => { U = Math.max(0.8, Math.round((U - 0.1) * 10) / 10); LS.set('ro_u', U); aplicarU(); };
 /* ---------- Inicio ---------- */
 document.querySelectorAll('nav.abajo button').forEach(b => b.onclick = () => irA(b.dataset.tab));
 window.addEventListener('popstate', () => { if (E.rec) { E.rec = null; pintar(); } });
