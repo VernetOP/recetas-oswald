@@ -1,6 +1,6 @@
 'use strict';
 const API = 'https://script.google.com/macros/s/AKfycbwARXtmILNLDFytwq6AjP517XDnRPB7Ol2_3MU6J19jYpl653FmAfXRE2IuCMFtu7nlAA/exec';
-const VERSION = 3;
+const VERSION = 4;
 const $ = s => document.querySelector(s);
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
@@ -199,7 +199,7 @@ function pintarResultados() {
   $('#lista').querySelectorAll('.estrella').forEach(b => b.onclick = () => { alternarTrab(b.dataset.id); b.classList.toggle('on', !!TRAB[b.dataset.id]); });
   const f = D.actualizado ? new Date(D.actualizado).toLocaleString('es', { dateStyle: 'short', timeStyle: 'short' }) : '';
   $('#pie').innerHTML = D.recetas.length + ' recetas · actualizado ' + esc(f) + '<br><button id="upd">Actualizar recetas ahora</button>' +
-    (D.indice ? ' · <a href="' + esc(D.indice) + '" target="_blank" rel="noopener">Editar nombres y categorías</a>' : '');
+    (D.indice ? ' · <a href="' + esc(D.indice) + '" target="_blank" rel="noopener">Editar nombres y categorías</a>' : '') + '<br><small>' + esc(ajustarTam.info || '') + '</small>';
   $('#upd').onclick = () => cargar(true);
 }
 
@@ -395,11 +395,24 @@ function pintarCompras() {
   if ($('#cLim')) $('#cLim').onclick = () => { COMP = {}; LS.set('ro_comp', COMP); pintar(); };
 }
 
+function ajustarTam() {
+  const tactil = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+  const pant = Math.min(screen.width || innerWidth, screen.height || innerHeight);
+  const movil = (tactil && pant < 700) || innerWidth <= 760;
+  let kb = 1;
+  if (movil) kb = 1.45 * Math.max(1, innerWidth / Math.min(pant, innerWidth > pant ? pant : innerWidth));
+  else if (innerWidth >= 1000) kb = 1.08;
+  document.documentElement.classList.toggle('movil', movil);
+  document.documentElement.style.setProperty('--kb', kb.toFixed(2));
+  ajustarTam.info = 'Pantalla ' + innerWidth + ' / ' + pant + ' · letra ×' + kb.toFixed(2) + (movil ? ' · celular' : '');
+}
+ajustarTam();
+addEventListener('resize', ajustarTam);
 let U = LS.get('ro_u', 1);
 const aplicarU = () => document.documentElement.style.setProperty('--u', U);
 aplicarU();
-$('#aMas').onclick = () => { U = Math.min(1.6, Math.round((U + 0.1) * 10) / 10); LS.set('ro_u', U); aplicarU(); };
-$('#aMenos').onclick = () => { U = Math.max(0.8, Math.round((U - 0.1) * 10) / 10); LS.set('ro_u', U); aplicarU(); };
+$('#aMas').onclick = () => { U = Math.min(2.2, Math.round((U + 0.15) * 100) / 100); LS.set('ro_u', U); aplicarU(); };
+$('#aMenos').onclick = () => { U = Math.max(0.7, Math.round((U - 0.15) * 100) / 100); LS.set('ro_u', U); aplicarU(); };
 /* ---------- Inicio ---------- */
 document.querySelectorAll('nav.abajo button').forEach(b => b.onclick = () => irA(b.dataset.tab));
 window.addEventListener('popstate', () => { if (E.rec) { E.rec = null; pintar(); } });

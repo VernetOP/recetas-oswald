@@ -100,23 +100,21 @@ body.captura .receta{margin-bottom:28px}
 body.captura .titulo{margin-top:0}
 .tam{background:none;border:1px solid rgba(251,244,232,.35);color:var(--crema);border-radius:8px;font:600 calc(14px*var(--k)) var(--sans);padding:4px 9px;margin-left:2px}
 .ck .bx{width:calc(22px*var(--k));height:calc(22px*var(--k))}
-@media (max-width:760px){:root{--kb:1.28}
-header.top{padding:calc(12px + env(safe-area-inset-top)) 14px 12px}
-header.top>svg:first-child{width:36px;height:36px}
-main{padding:16px 14px 28px}
-.buscar{padding:14px 16px}
-.chip{padding:9px 15px}
-.item{padding:16px 2px}
-.estrella{font-size:calc(26px*var(--k))}
-.acc button,.acc a{padding:11px 14px}
-.porc button{padding:8px 14px}
-.seg button{padding:12px 8px}
-.ck{padding:14px 2px;gap:14px}
-nav.abajo button{padding:11px 4px 12px}
-.firma{margin:28px -14px -28px}
-body{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
-}
-@media (min-width:1000px){:root{--kb:1.08}
+html.movil header.top{padding:calc(12px + env(safe-area-inset-top)) 14px 12px}
+html.movil header.top>svg:first-child{width:36px;height:36px}
+html.movil main{padding:16px 14px 28px}
+html.movil .buscar{padding:14px 16px}
+html.movil .chip{padding:9px 15px}
+html.movil .item{padding:16px 2px}
+html.movil .estrella{font-size:calc(26px*var(--k))}
+html.movil .acc button,.acc a{padding:11px 14px}
+html.movil .porc button{padding:8px 14px}
+html.movil .seg button{padding:12px 8px}
+html.movil .ck{padding:14px 2px;gap:14px}
+html.movil nav.abajo button{padding:11px 4px 12px}
+html.movil .firma{margin:28px -14px -28px}
+html.movil body{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+@media (min-width:1000px){
 main{max-width:1080px;padding:24px 32px 40px}
 .lista{display:grid;grid-template-columns:1fr 1fr;column-gap:36px}
 .receta,.notas{max-width:820px}
@@ -142,6 +140,6 @@ nav.abajo button{flex:0 0 200px}
 </nav>
 <div id="cargando"><svg viewBox="0 0 40 40"><g fill="none" stroke-width="5" stroke-linecap="round"><path d="M20 6 A14 14 0 0 1 32.1 27" stroke="#E8862A"/><path d="M32.1 27 A14 14 0 0 1 7.9 27" stroke="#A574CF"/><path d="M7.9 27 A14 14 0 0 1 20 6" stroke="#7DB85A"/></g></svg><span id="cargandoTx">Procesando…</span></div>
 <div id="aviso"></div>
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>
