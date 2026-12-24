@@ -1,6 +1,6 @@
 'use strict';
 const API = 'https://script.google.com/macros/s/AKfycbwARXtmILNLDFytwq6AjP517XDnRPB7Ol2_3MU6J19jYpl653FmAfXRE2IuCMFtu7nlAA/exec';
-const VERSION = 7;
+const VERSION = 8;
 const $ = s => document.querySelector(s);
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
@@ -19,7 +19,8 @@ if (TOKEN && esIOS && !url.searchParams.get('t')) history.replaceState(null, '',
 let D = LS.get('ro_data', null);
 const E = { tab: 'recetas', q: '', cat: '', rec: null, ver: 0, modo: 'completa', escribiendo: false };
 let TRAB = LS.get('ro_trab', {});      // id -> { desde, ver, mult, checks:{} }
-let COMP = LS.get('ro_comp', {});      // clave -> true (comprado)
+let COMP = LS.get('ro_comp', {});
+let EXTRAS = LS.get('ro_extras', []);   // [{x: texto, on: comprado}] solo en este equipo      // clave -> true (comprado)
 const guardarTrab = () => { LS.set('ro_trab', TRAB); contarTrab(); };
 
 /* ---------- Utilidades ---------- */
@@ -427,14 +428,35 @@ function pintarCompras() {
       if (!on) txt += '• ' + plano(tx) + '\n';
     });
   });
-  if (ids.length) h += '<div class="acc" style="margin-top:16px"><button class="prim" id="cCop">Copiar lo que falta</button><button id="cLim">Desmarcar todo</button></div>';
+  h += '<div class="grupo" style="color:var(--terracota)">Extras pendientes</div>';
+  EXTRAS.forEach((e, i) => {
+    h += '<div class="ck ext' + (e.on ? ' on' : '') + '" data-e="' + i + '"><div class="bx">' + (e.on ? '✓' : '') + '</div><div class="tx">' + esc(e.x) + '</div><button class="quita" data-q="' + i + '" aria-label="Quitar">×</button></div>';
+    if (!e.on) txt += (txt.indexOf('\nExtras:\n') < 0 ? '\nExtras:\n' : '') + '• ' + e.x + '\n';
+  });
+  h += '<div class="extra-nuevo"><input id="eTx" class="buscar" type="text" placeholder="Anotar otra cosa para comprar…" autocomplete="off" enterkeyhint="send"><button class="prim" id="eAdd">Agregar</button></div>';
+  if (ids.length || EXTRAS.length) h += '<div class="acc" style="margin-top:16px"><button class="prim" id="cCop">Copiar lo que falta</button><button id="cLim">Desmarcar todo</button>' + (EXTRAS.length ? '<button id="eBor">Borrar extras</button>' : '') + '</div>';
   $('#vista').innerHTML = h;
+  const gExt = () => LS.set('ro_extras', EXTRAS);
+  const agregar = () => {
+    const nuevos = $('#eTx').value.split(/\n|;/).map(x => x.trim()).filter(Boolean);
+    if (!nuevos.length) return;
+    nuevos.forEach(x => EXTRAS.push({ x: x, on: false })); gExt();
+    const y = scrollY; pintar(); scrollTo(0, y); $('#eTx').focus();
+  };
+  $('#eAdd').onclick = agregar;
+  $('#eTx').onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); agregar(); } };
+  document.querySelectorAll('[data-e]').forEach(c => c.onclick = ev => {
+    const i = +c.dataset.e;
+    if (ev.target.dataset.q !== undefined) EXTRAS.splice(i, 1); else EXTRAS[i].on = !EXTRAS[i].on;
+    gExt(); const y = scrollY; pintar(); scrollTo(0, y);
+  });
+  if ($('#eBor')) $('#eBor').onclick = () => { if (confirm('¿Borrar todos los extras?')) { EXTRAS = []; gExt(); pintar(); } };
   document.querySelectorAll('[data-c]').forEach(c => c.onclick = () => {
     const k = c.dataset.c; if (COMP[k]) delete COMP[k]; else COMP[k] = true; LS.set('ro_comp', COMP);
     const y = scrollY; pintar(); scrollTo(0, y);
   });
   if ($('#cCop')) $('#cCop').onclick = () => copiar(txt.trim() + '\n\n— Recetas de Oswald · @verneto', 'Lista copiada');
-  if ($('#cLim')) $('#cLim').onclick = () => { COMP = {}; LS.set('ro_comp', COMP); pintar(); };
+  if ($('#cLim')) $('#cLim').onclick = () => { COMP = {}; LS.set('ro_comp', COMP); EXTRAS.forEach(e => e.on = false); gExt(); pintar(); };
 }
 
 function ajustarTam() {
