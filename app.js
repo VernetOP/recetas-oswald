@@ -1,6 +1,6 @@
 'use strict';
 const API = 'https://script.google.com/macros/s/AKfycbwARXtmILNLDFytwq6AjP517XDnRPB7Ol2_3MU6J19jYpl653FmAfXRE2IuCMFtu7nlAA/exec';
-const VERSION = 6;
+const VERSION = 7;
 const $ = s => document.querySelector(s);
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
