@@ -1,6 +1,6 @@
 'use strict';
 const API = 'https://script.google.com/macros/s/AKfycbwARXtmILNLDFytwq6AjP517XDnRPB7Ol2_3MU6J19jYpl653FmAfXRE2IuCMFtu7nlAA/exec';
-const VERSION = 8;
+const VERSION = 9;
 const $ = s => document.querySelector(s);
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
@@ -20,6 +20,7 @@ let D = LS.get('ro_data', null);
 const E = { tab: 'recetas', q: '', cat: '', rec: null, ver: 0, modo: 'completa', escribiendo: false };
 let TRAB = LS.get('ro_trab', {});      // id -> { desde, ver, mult, checks:{} }
 let COMP = LS.get('ro_comp', {});
+let SOLO = LS.get('ro_solo', false);   // Compras: mostrar solo faltantes
 let EXTRAS = LS.get('ro_extras', []);   // [{x: texto, on: comprado}] solo en este equipo      // clave -> true (comprado)
 const guardarTrab = () => { LS.set('ro_trab', TRAB); contarTrab(); };
 
@@ -416,25 +417,30 @@ function pintarCompras() {
   let h = '<div class="titulo" style="font-size:22px">Lista de compras</div>', txt = 'LISTA DE COMPRAS\n';
   if (!ids.length) h += '<p class="vacio">Agregue recetas a Trabajando (★) y aquí verá todos sus ingredientes para marcar lo que ya compró.</p>';
   else h += '<p class="progreso">Marque lo que ya tiene o compró. Las cantidades siguen las porciones elegidas en cada receta.</p>';
+  let ocultos = 0;
+  if (SOLO) h += '<p class="solo-aviso">Mostrando solo lo que falta. Toque «Faltantes» para ver la lista completa.</p>';
   ids.forEach(id => {
     const r = D.recetas.find(x => x.id === id); if (!r) return;
     const t = TRAB[id], vi = Math.min(t.ver || 0, r.versiones.length - 1), m = t.mult || 1;
-    h += '<div class="grupo" style="color:var(--terracota)">' + esc(r.nombre) + '</div>';
+    let bloque = '';
     txt += '\n' + r.nombre + ':\n';
     ingredientes(r, vi).items.forEach((x, k) => {
       if (x.g) return;
       const clave = id + '|' + vi + '|' + k, on = !!COMP[clave], tx = escalar(x.x, m);
-      h += '<div class="ck' + (on ? ' on' : '') + '" data-c="' + esc(clave) + '"><div class="bx">' + (on ? '✓' : '') + '</div><div class="tx">' + fmt(tx) + '</div></div>';
       if (!on) txt += '• ' + plano(tx) + '\n';
+      if (on && SOLO) { ocultos++; return; }
+      bloque += '<div class="ck' + (on ? ' on' : '') + '" data-c="' + esc(clave) + '"><div class="bx">' + (on ? '✓' : '') + '</div><div class="tx">' + fmt(tx) + '</div></div>';
     });
+    if (bloque) h += '<div class="grupo" style="color:var(--terracota)">' + esc(r.nombre) + '</div>' + bloque;
   });
   h += '<div class="grupo" style="color:var(--terracota)">Extras pendientes</div>';
   EXTRAS.forEach((e, i) => {
-    h += '<div class="ck ext' + (e.on ? ' on' : '') + '" data-e="' + i + '"><div class="bx">' + (e.on ? '✓' : '') + '</div><div class="tx">' + esc(e.x) + '</div><button class="quita" data-q="' + i + '" aria-label="Quitar">×</button></div>';
     if (!e.on) txt += (txt.indexOf('\nExtras:\n') < 0 ? '\nExtras:\n' : '') + '• ' + e.x + '\n';
+    if (e.on && SOLO) { ocultos++; return; }
+    h += '<div class="ck ext' + (e.on ? ' on' : '') + '" data-e="' + i + '"><div class="bx">' + (e.on ? '✓' : '') + '</div><div class="tx">' + esc(e.x) + '</div><button class="quita" data-q="' + i + '" aria-label="Quitar">×</button></div>';
   });
   h += '<div class="extra-nuevo"><input id="eTx" class="buscar" type="text" placeholder="Anotar otra cosa para comprar…" autocomplete="off" enterkeyhint="send"><button class="prim" id="eAdd">Agregar</button></div>';
-  if (ids.length || EXTRAS.length) h += '<div class="acc" style="margin-top:16px"><button class="prim" id="cCop">Copiar lo que falta</button><button id="cLim">Desmarcar todo</button>' + (EXTRAS.length ? '<button id="eBor">Borrar extras</button>' : '') + '</div>';
+  if (ids.length || EXTRAS.length) h += '<div class="acc" style="margin-top:16px"><button class="prim" id="cCop">Copiar lo que falta</button><button id="cLim">Desmarcar todo</button>' + (EXTRAS.length ? '<button id="eBor">Borrar extras</button>' : '') + '<button id="cSolo" class="' + (SOLO ? 'activo' : '') + '">' + (SOLO ? '✓ ' : '') + 'Faltantes' + (SOLO && ocultos ? ' (' + ocultos + (ocultos === 1 ? ' oculto)' : ' ocultos)') : '') + '</button></div>';
   $('#vista').innerHTML = h;
   const gExt = () => LS.set('ro_extras', EXTRAS);
   const agregar = () => {
@@ -450,6 +456,7 @@ function pintarCompras() {
     if (ev.target.dataset.q !== undefined) EXTRAS.splice(i, 1); else EXTRAS[i].on = !EXTRAS[i].on;
     gExt(); const y = scrollY; pintar(); scrollTo(0, y);
   });
+  if ($('#cSolo')) $('#cSolo').onclick = () => { SOLO = !SOLO; LS.set('ro_solo', SOLO); pintar(); };
   if ($('#eBor')) $('#eBor').onclick = () => { if (confirm('¿Borrar todos los extras?')) { EXTRAS = []; gExt(); pintar(); } };
   document.querySelectorAll('[data-c]').forEach(c => c.onclick = () => {
     const k = c.dataset.c; if (COMP[k]) delete COMP[k]; else COMP[k] = true; LS.set('ro_comp', COMP);
