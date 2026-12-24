@@ -27,6 +27,10 @@ header.top .mini.on{display:block;animation:gira 1s linear infinite}
 main{max-width:720px;margin:0 auto;padding:14px 16px 24px}
 .buscar{width:100%;font:calc(16px*var(--k)) var(--sans);padding:11px 14px;border:1.5px solid var(--linea);border-radius:14px;background:#fff;color:var(--berenjena);outline:none}
 .buscar:focus{border-color:var(--terracota)}
+.selcat{display:flex;align-items:center;gap:10px;margin:12px 0 2px;font:500 calc(13px*var(--k)) var(--sans);color:var(--berenjena2)}
+.selcat select{flex:1;appearance:none;-webkit-appearance:none;font:calc(16px*var(--k)) var(--sans);color:var(--berenjena);background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%23B5583A' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 14px center;border:1.5px solid var(--linea);border-radius:14px;padding:11px 40px 11px 14px;outline:none}
+.selcat select.on{border-color:var(--berenjena);background-color:#F4ECF2}
+html.movil .selcat select{padding:14px 42px 14px 16px}
 .chips{display:flex;gap:7px;overflow-x:auto;padding:12px 0 4px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex-shrink:0;border:1px solid var(--linea);background:#fff;color:var(--berenjena2);font:calc(13px*var(--k)) var(--sans);padding:6px 12px;border-radius:20px;white-space:nowrap}
@@ -142,6 +146,6 @@ nav.abajo button{flex:0 0 200px}
 </nav>
 <div id="cargando"><svg viewBox="0 0 40 40"><g fill="none" stroke-width="5" stroke-linecap="round"><path d="M20 6 A14 14 0 0 1 32.1 27" stroke="#E8862A"/><path d="M32.1 27 A14 14 0 0 1 7.9 27" stroke="#A574CF"/><path d="M7.9 27 A14 14 0 0 1 20 6" stroke="#7DB85A"/></g></svg><span id="cargandoTx">Procesando…</span></div>
 <div id="aviso"></div>
-<script src="app.js?v=5"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>

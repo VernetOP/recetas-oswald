@@ -1,6 +1,6 @@
 'use strict';
 const API = 'https://script.google.com/macros/s/AKfycbwARXtmILNLDFytwq6AjP517XDnRPB7Ol2_3MU6J19jYpl653FmAfXRE2IuCMFtu7nlAA/exec';
-const VERSION = 5;
+const VERSION = 6;
 const $ = s => document.querySelector(s);
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
@@ -205,7 +205,7 @@ function pintarLista() {
   const v = $('#vista');
   if (!v.querySelector('#q')) {
     v.innerHTML = '<input id="q" class="buscar" type="search" placeholder="Buscar por nombre o ingrediente…" autocomplete="off">' +
-      '<div class="chips" id="cats"></div><ul class="lista" id="lista"></ul><div class="pie-lista" id="pie"></div>';
+      '<label class="selcat"><span>Categoría</span><select id="cats"></select></label><ul class="lista" id="lista"></ul><div class="pie-lista" id="pie"></div>';
     $('#q').value = E.q;
     $('#q').addEventListener('input', e => { E.q = e.target.value; pintarResultados(); });
   }
@@ -218,9 +218,13 @@ function filtradas(conCat) {
 function pintarResultados() {
   const base = filtradas(false), cuenta = {};
   base.forEach(r => cuenta[r.cat] = (cuenta[r.cat] || 0) + 1);
-  $('#cats').innerHTML = '<button class="chip' + (E.cat ? '' : ' on') + '" data-cat="">Todas · ' + base.length + '</button>' +
-    D.cats.filter(c => cuenta[c]).map(c => '<button class="chip' + (E.cat === c ? ' on' : '') + '" data-cat="' + esc(c) + '">' + esc(c) + ' · ' + cuenta[c] + '</button>').join('');
-  $('#cats').querySelectorAll('.chip').forEach(b => b.onclick = () => { E.cat = b.dataset.cat; pintarResultados(); });
+  if (E.cat && !cuenta[E.cat]) E.cat = '';
+  const sc = $('#cats');
+  sc.innerHTML = '<option value="">Todas las categorías (' + base.length + ')</option>' +
+    D.cats.filter(c => cuenta[c]).map(c => '<option value="' + esc(c) + '"' + (E.cat === c ? ' selected' : '') + '>' + esc(c) + ' (' + cuenta[c] + ')</option>').join('');
+  sc.value = E.cat || '';
+  sc.classList.toggle('on', !!E.cat);
+  sc.onchange = () => { E.cat = sc.value; pintarResultados(); };
   const rs = filtradas(true);
   $('#lista').innerHTML = rs.length ? rs.map(r =>
     '<li class="item"><div class="nom" data-id="' + r.id + '">' + esc(r.nombre) +
