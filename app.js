@@ -1,6 +1,6 @@
 'use strict';
 const API = 'https://script.google.com/macros/s/AKfycbwARXtmILNLDFytwq6AjP517XDnRPB7Ol2_3MU6J19jYpl653FmAfXRE2IuCMFtu7nlAA/exec';
-const VERSION = 4;
+const VERSION = 5;
 const $ = s => document.querySelector(s);
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
@@ -44,8 +44,40 @@ const FIRMA = '<div class="firma"><svg viewBox="0 0 40 40" aria-hidden="true"><g
 const RE_ING = /ingredient|composici[oó]n|lo que (vas a )?necesit/i;
 const RE_FIN = /prepar|paso|procedim|elabora|modo de|instrucc|consej|benefic|conservaci|almacen|tiempo|presentaci|truco|emplat|secreto|resultado|c[oó]mo |dosis|posolog|acci[oó]n terap|indicacion|sugerenc|resumen|equipamiento|compras|toque|idea|variante|montaje|etapa|fase|proceso|t[eé]cnica|servicio|ritual/i;
 
+const RE_SEC = /^(alimentos|componentes)$/i;
+const esEstructurada = b => b.some(x => x.t === 'h' && RE_SEC.test(plano(x.x).trim()));
+function metaDe(b) {
+  const m = {};
+  b.slice(0, 8).forEach((x, i) => {
+    const k = plano(x.x || '').match(/^\s*(tiempo estimado|rinde|categor[ií]a)\s*:\s*(.+)$/i);
+    if (x.t === 'p' && k) { m[norm(k[1]).slice(0, 4)] = k[2].trim(); (m._idx = m._idx || new Set()).add(i); }
+  });
+  return m;
+}
+function preliminaresDe(b) {
+  const out = []; let st = 0;
+  b.forEach(x => {
+    if (x.t === 'h') { if (/^preliminares$/i.test(plano(x.x).trim())) { st = 1; return; } if (x.l <= 3) st = 0; return; }
+    if (st && x.t === 'li') out.push(x.x);
+  });
+  return out;
+}
 function ingredientes(r, vi) {
   const b = r.versiones[vi].b, out = [], idx = new Set(), visto = new Set();
+  if (esEstructurada(b)) {
+    let st = 0;
+    b.forEach((x, i) => {
+      if (x.t === 'h') {
+        const t = plano(x.x).trim();
+        if (RE_SEC.test(t)) { st = 1; return; }
+        if (x.l <= 3) { st = 0; return; }
+        if (st) { out.push({ g: limpiarG(t) }); idx.add(i); }
+        return;
+      }
+      if (st && x.t === 'li') { out.push({ x: x.x, i }); idx.add(i); }
+    });
+    return { items: out.filter((x, k) => !x.g || (out[k + 1] && !out[k + 1].g)), idx };
+  }
   let st = 0, hay = false;
   const nn = norm(r.nombre).replace(/[^a-z0-9]/g, '');
   const meter = (x, i) => {
@@ -192,7 +224,7 @@ function pintarResultados() {
   const rs = filtradas(true);
   $('#lista').innerHTML = rs.length ? rs.map(r =>
     '<li class="item"><div class="nom" data-id="' + r.id + '">' + esc(r.nombre) +
-    '<small>' + esc(r.cat) + (r.versiones.length > 1 ? ' · ' + r.versiones.length + ' versiones' : '') + '</small></div>' +
+    '<small>' + esc(r.cat) + (metaDe(r.versiones[0].b).tiem ? ' · ⏱ ' + esc(metaDe(r.versiones[0].b).tiem.replace(/\s*\(.*$/, '')) : '') + (r.versiones.length > 1 ? ' · ' + r.versiones.length + ' versiones' : '') + '</small></div>' +
     '<button class="estrella' + (TRAB[r.id] ? ' on' : '') + '" data-id="' + r.id + '" aria-label="Agregar a Trabajando">★</button></li>').join('')
     : '<li class="vacio">No encontré recetas con esa búsqueda.</li>';
   $('#lista').querySelectorAll('.nom').forEach(n => n.onclick = () => abrir(n.dataset.id));
@@ -223,6 +255,8 @@ function pintarReceta() {
   if (t) { t.ver = E.ver; t.modo = E.modo; t.mult = E.mult; LS.set('ro_trab', TRAB); }
   let h = '<button class="volver noCap" id="volver">‹ Volver</button><div><span class="' + claseCat(r.cat) + '">' + esc(r.cat) + '</span></div>' +
     '<div class="titulo">' + esc(r.nombre) + '</div>';
+  const md = metaDe(v.b);
+  if (md.tiem || md.rind) h += '<div class="meta">' + (md.tiem ? '<span>⏱ Tiempo estimado: ' + esc(md.tiem) + '</span>' : '') + (md.rind ? '<span>🍽 Rinde: ' + esc(md.rind) + '</span>' : '') + '</div>';
   if (r.versiones.length > 1) h += '<div class="vers noCap">' + r.versiones.map((x, i) => '<button class="chip' + (i === E.ver ? ' on' : '') + '" data-v="' + i + '">' + esc(x.nombre || 'Versión ' + (i + 1)) + '</button>').join('') + '</div>';
   else if (v.nombre) h += '<div class="progreso">' + esc(v.nombre) + '</div>';
   if (r.versiones.length > 1) h += '<div class="progreso" style="display:none" id="vcap">' + esc(v.nombre) + '</div>';
@@ -244,6 +278,8 @@ function pintarReceta() {
       });
       if (hechos) h += '<p class="noCap"><button class="peq" id="limpiar">Desmarcar todo</button></p>';
     }
+    const pre = preliminaresDe(v.b);
+    if (pre.length) h += '<h3>Preliminares</h3><ul>' + pre.map(x => '<li>' + fmt(x) + '</li>').join('') + '</ul>';
   } else h += cuerpo(r, v.b, ing.idx);
   h += '</div>';
   if (E.modo === 'completa') {
@@ -272,8 +308,10 @@ function pintarReceta() {
 function cuerpo(r, b, idxIng) {
   let h = '', lista = null;
   const nn = norm(r.nombre).replace(/[^a-z0-9]/g, '');
+  const meta = metaDe(b)._idx || new Set();
   const cerrar = () => { if (lista) { h += '</' + lista + '>'; lista = null; } };
   b.forEach((x, i) => {
+    if (meta.has(i)) return;
     if (i < 2 && x.t === 'h') { const k = norm(x.x).replace(/[^a-z0-9]/g, ''); if (k && (k.indexOf(nn) >= 0 || nn.indexOf(k) >= 0)) return; }
     const tx = idxIng.has(i) ? escalar(x.x, E.mult) : x.x;
     if (x.t === 'li') {
